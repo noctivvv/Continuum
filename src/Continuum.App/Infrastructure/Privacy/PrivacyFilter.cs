@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using Continuum.Core.Abstractions;
+using Continuum.Core.Domain;
 
 namespace Continuum.Infrastructure.Privacy;
 
@@ -33,10 +34,27 @@ public sealed class PrivacyFilter : IPrivacyFilter
             }
         }
 
+        // 1.1. Шум ОС: фоновые процессы Windows (dllhost, svchost, ...) и
+        //      системные exe - не рабочий контекст, в сессию не пишутся.
+        if ((!string.IsNullOrEmpty(o.ApplicationName) || !string.IsNullOrEmpty(o.ApplicationExePath))
+            && SystemNoise.IsSystemApplication(o.ApplicationName, o.ApplicationExePath))
+        {
+            return false;
+        }
+
         // 2. Исключённая директория - только для видов, где Value является путём (§4.2)
         if (o.Kind is ObservableKind.FilePath or ObservableKind.Cwd
             && !string.IsNullOrEmpty(o.Value)
             && _exclusions.IsDirectoryExcluded(o.Value))
+        {
+            return false;
+        }
+
+        // 2.1. Системный/исполняемый файл (каталог Windows, .dll, .exe, ...):
+        //      это не документ пользователя, в сессию и снапшоты не пишется.
+        if (o.Kind is ObservableKind.FilePath or ObservableKind.Cwd
+            && !string.IsNullOrEmpty(o.Value)
+            && SystemNoise.IsSystemFile(o.Value))
         {
             return false;
         }

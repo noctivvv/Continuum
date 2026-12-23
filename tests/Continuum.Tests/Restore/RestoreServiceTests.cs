@@ -366,6 +366,30 @@ public class RestoreServiceTests : IDisposable
         Assert.Equal(RestorePlanStatus.Partial, result.Status);
     }
 
+    [Fact]
+    public async Task BuildPlan_skips_system_hosts_and_system_files()
+    {
+        var repository = new FakeRepository();
+        SeedSessionWithSnapshot(repository);
+        var normal = CreateFile("notes.txt");
+        var dll = CreateFile("app.dll");
+        repository.FileActivities.Add(MakeActivity(1, normal, minute: 1));
+        repository.FileActivities.Add(MakeActivity(1, dll, minute: 2));
+        var service = CreateService(repository);
+
+        var plan = await service.BuildPlanAsync(hosts:
+        [
+            new RestoreHostApp("dllhost", null),
+            new RestoreHostApp("notepad", null),
+        ]);
+
+        // dllhost - системный хост, notepad остаётся; .dll - не файл пользователя
+        Assert.DoesNotContain(plan.Steps, s => s.Target == "dllhost");
+        Assert.Contains(plan.Steps, s => s.Target == "notepad" && s.Strategy == RestoreStrategyKind.StartProcess);
+        Assert.DoesNotContain(plan.Steps, s => s.Target == dll);
+        Assert.Contains(plan.Steps, s => s.Target == normal && s.Strategy == RestoreStrategyKind.OpenFile);
+    }
+
     private RestoreService CreateService(FakeRepository repository) =>
         CreateServiceWithLauncher(repository).Service;
 

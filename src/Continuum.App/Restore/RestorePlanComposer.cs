@@ -88,8 +88,12 @@ public sealed class RestorePlanComposer
         CancellationToken ct)
     {
         var events = await _repository.GetSessionEventsAsync(sessionId, ct).ConfigureAwait(false);
+
+        // Только приложения, которые пользователь реально видел на переднем плане.
+        // app_started/app_exited есть у каждого фонового процесса (git, dllhost,
+        // svchost, ...): по ним хосты восстановления строить нельзя.
         var applicationIds = events
-            .Where(e => e.ApplicationId is not null)
+            .Where(e => e.Kind == EventKind.AppFocused && e.ApplicationId is not null)
             .Select(e => e.ApplicationId!.Value)
             .Distinct()
             .ToList();
@@ -100,6 +104,13 @@ public sealed class RestorePlanComposer
             if (string.IsNullOrWhiteSpace(application?.ExePath))
             {
                 continue; // без exe-пути запускать нечего
+            }
+
+            // Сессии, записанные до появления фильтра SystemNoise, могут содержать
+            // системные процессы: в план восстановления они всё равно не попадают.
+            if (SystemNoise.IsSystemApplication(application.Name, application.ExePath))
+            {
+                continue;
             }
 
             var processName = Path.GetFileNameWithoutExtension(application.ExePath);

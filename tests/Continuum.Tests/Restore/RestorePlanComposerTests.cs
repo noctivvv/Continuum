@@ -185,4 +185,42 @@ public sealed class RestorePlanComposerTests : IDisposable
         Assert.Contains("https://a.test/", host.Arguments);
         Assert.Empty(inputs.OpenUrls);
     }
+
+    [Fact]
+    public async Task System_background_applications_are_not_hosts()
+    {
+        var repository = new FakeRepository();
+        var sessionId = await repository.CreateSessionAsync(
+            new Session(0, T0, null, SessionStatus.Running, null, 900));
+        var dllhostPath = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.Windows), "System32", "dllhost.exe");
+        var dllhostId = await repository.UpsertApplicationAsync(
+            new ApplicationInfo(0, "dllhost", dllhostPath, null, T0, T0));
+        await repository.AppendEventAsync(new Event(0, sessionId, T0, EventKind.AppFocused, dllhostId, null, "COM Surrogate", null, null, null));
+        await repository.AppendEventAsync(new Event(0, sessionId, T0.AddMinutes(1), EventKind.AppStarted, dllhostId, null, null, null, null, null));
+
+        var composer = new RestorePlanComposer(repository, new StubResolver(null), NullLogger<RestorePlanComposer>.Instance);
+        var inputs = await composer.ComposeAsync(sessionId);
+
+        Assert.Empty(inputs.Hosts);
+    }
+
+    [Fact]
+    public async Task Applications_without_app_focused_events_are_not_hosts()
+    {
+        // git - обычное фоновое приложение: app_started/app_exited без окна.
+        // Такие события не должны превращаться в шаги StartProcess.
+        var repository = new FakeRepository();
+        var sessionId = await repository.CreateSessionAsync(
+            new Session(0, T0, null, SessionStatus.Running, null, 900));
+        var gitId = await repository.UpsertApplicationAsync(
+            new ApplicationInfo(0, "git", @"C:\Program Files\Git\cmd\git.exe", null, T0, T0));
+        await repository.AppendEventAsync(new Event(0, sessionId, T0, EventKind.AppStarted, gitId, null, null, null, null, null));
+        await repository.AppendEventAsync(new Event(0, sessionId, T0.AddMinutes(1), EventKind.AppExited, gitId, null, null, null, null, null));
+
+        var composer = new RestorePlanComposer(repository, new StubResolver(null), NullLogger<RestorePlanComposer>.Instance);
+        var inputs = await composer.ComposeAsync(sessionId);
+
+        Assert.Empty(inputs.Hosts);
+    }
 }

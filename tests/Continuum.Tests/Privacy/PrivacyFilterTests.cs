@@ -114,4 +114,38 @@ public class PrivacyFilterTests
 
         Assert.True(filter.Allow(MakeObservable(ObservableKind.WindowTitle, "Continuum - MainWindow", "code")));
     }
+
+    [Fact]
+    public void System_background_application_is_dropped()
+    {
+        var filter = new PrivacyFilter(new ExclusionSet());
+        var dllhost = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.Windows), "System32", "dllhost.exe");
+
+        Assert.False(filter.Allow(MakeObservable(ObservableKind.WindowTitle, "COM Surrogate", "dllhost", dllhost)));
+        Assert.False(filter.Allow(MakeObservable(ObservableKind.CommandLine, "dllhost.exe /Processid:{...}", "dllhost", null)));
+    }
+
+    [Fact]
+    public void System_file_path_is_dropped()
+    {
+        var filter = new PrivacyFilter(new ExclusionSet());
+        var kernel = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.Windows), "System32", "kernel32.dll");
+
+        Assert.False(filter.Allow(MakeObservable(ObservableKind.FilePath, kernel, "code")));
+        Assert.False(filter.Allow(MakeObservable(ObservableKind.FilePath, @"C:\work\bin\app.dll", "code")));
+        Assert.True(filter.Allow(MakeObservable(ObservableKind.FilePath, @"C:\work\main.cs", "code")));
+    }
+
+    [Fact]
+    public void User_facing_windows_app_and_its_document_are_allowed()
+    {
+        var filter = new PrivacyFilter(new ExclusionSet());
+        var notepad = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.Windows), "System32", "notepad.exe");
+
+        Assert.True(filter.Allow(MakeObservable(ObservableKind.WindowTitle, "notes.txt - Notepad", "notepad", notepad)));
+        Assert.True(filter.Allow(MakeObservable(ObservableKind.FilePath, @"C:\work\notes.txt", "notepad", notepad)));
+    }
 }

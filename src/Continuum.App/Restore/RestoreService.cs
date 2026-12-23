@@ -201,6 +201,13 @@ public sealed class RestoreService
                     continue;
                 }
 
+                // Системные хосты (dllhost, svchost, ...) не восстанавливаем:
+                // Windows запускает их сама, а шаг заведомо бесполезен.
+                if (SystemNoise.IsSystemApplication(host.ProcessName, null))
+                {
+                    continue;
+                }
+
                 steps.Add(new RestoreStep(
                     Id: 0,
                     PlanId: 0,
@@ -224,6 +231,7 @@ public sealed class RestoreService
             .Select(group => new { Path = group.Key, LastTs = group.Max(activity => activity.Ts) })
             .OrderByDescending(item => item.LastTs)
             .Where(item => filesCoveredByHosts is null || !filesCoveredByHosts.Contains(item.Path))
+            .Where(item => !SystemNoise.IsSystemFile(item.Path))
             .Take(MaxFileSteps)
             .Where(item => File.Exists(item.Path))
             .ToList();
