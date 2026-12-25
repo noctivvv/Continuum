@@ -13,6 +13,7 @@ namespace Continuum.Presentation;
 /// Модель представления главного окна: сводка последней сессии и вердикт
 /// «Где я остановился?» (бишдинги XAML, code-behind только про трей/закрытие).
 /// Обновление - командой; ViewModel тестируется без UI.
+/// ViewModel не знает о Window и контролах WPF: только свойства и команды.
 /// </summary>
 public sealed class MainViewModel : ViewModelBase
 {

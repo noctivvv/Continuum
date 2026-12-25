@@ -18,6 +18,10 @@ namespace Continuum.Pipeline;
 ///
 /// Надёжность: одно плохое наблюдение или сбой БД не роняют приложение -
 /// ошибка логируется, конвейер продолжает работу.
+///
+/// Связь с платформой - только через интерфейсы Core (IPrivacyFilter,
+/// ISanitizer, IRepository, IObservationSource): конвейер можно запустить
+/// без окна и без WPF.
 /// </summary>
 public sealed class ObservationPipeline
 {

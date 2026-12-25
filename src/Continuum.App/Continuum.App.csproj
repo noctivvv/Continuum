@@ -25,6 +25,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Единственная межпроектная ссылка: App -> Core. Обратной ссылки нет.
+         Вся платформенная часть (WPF, WinAPI, EF Core, SQLite) собрана в этом
+         проекте; Core о ней не знает. -->
     <ProjectReference Include="..\Continuum.Core\Continuum.Core.csproj" />
   </ItemGroup>
 

@@ -17,6 +17,10 @@ namespace Continuum.Infrastructure.Database;
 /// SaveChanges (снапшот и план со всеми дочерними наборами пишутся одной
 /// транзакцией EF). Времена - unix-секунды UTC; enum - snake_case через
 /// <see cref="EnumCodec"/> (конвертеры в <see cref="ContinuumDbContext"/>).
+///
+/// Контракт - IRepository из Core. Сервисы и ViewModel-и работают только с ним
+/// и не знают ни о DbContext, ни о таблицах: замена хранилища не заденет
+/// правила и модели.
 /// </summary>
 public sealed class SqliteRepository : IRepository
 {
